@@ -133,6 +133,38 @@ nejdelší běh `loop()`, chyby).
 - lambda: 'id(reader_1).request_reset();'
 ```
 
+### Porovnání s očekávanou kartou
+
+`id(reader_1).card_matches("235CDB13")` – `true`, dokud na čtečce leží karta s tímto UID.
+`pn5180::uid_equals(a, b)` porovná dvě UID. Obě funkce ignorují velikost písmen a oddělovače
+(`23-5c-db-13` = `235CDB13`), prázdné UID se nerovná ničemu. Příklad: pole v HA s očekávanou kartou
+pro každou čtečku a melodie (RTTTL) pro správnou/špatnou kartu:
+
+```yaml
+text:
+  - platform: template
+    name: "PN5180 1 karta ID"
+    id: card_1
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+
+pn5180:
+  - id: reader_1
+    # ...
+    on_tag:
+      - lambda: |-
+          id(my_rtttl).stop();
+          id(my_rtttl).play(pn5180::uid_equals(x, id(card_1).state) ? id(rtttl_pass).state.c_str()
+                                                                     : id(rtttl_error).state.c_str());
+
+binary_sensor:
+  - platform: template
+    name: "PN5180 1 správná karta"
+    lambda: 'return id(reader_1).card_matches(id(card_1).state);'
+```
+
 ## Přidání komponenty přes webové rozhraní ESPHome (add-on / dashboard)
 
 1. Repozitář je na https://github.com/hireymage/esphome-pn5180 (vlastní fork/kopie funguje stejně – adresář `components/pn5180` musí být v kořeni).

@@ -41,6 +41,10 @@ enum class Protocol : uint8_t {
 
 const char *protocol_to_string(Protocol protocol);
 
+/// Compares two UIDs written as hex, ignoring case and separators: "23-5c-db-13" equals "235CDB13".
+/// An empty UID never equals anything.
+bool uid_equals(const std::string &a, const std::string &b);
+
 /// Result of one RF exchange.
 enum class RfResult : uint8_t {
   OK,         ///< frame received without error
@@ -97,6 +101,10 @@ class PN5180Component : public Component,
   const std::vector<uint8_t> &current_uid() const { return this->current_uid_; }
   /// UID as the text sensor shows it.
   std::string format_uid(const std::vector<uint8_t> &uid) const;
+  /// True while a card lies on the reader and its UID equals `expected` (hex, case and separators ignored).
+  bool card_matches(const std::string &expected) const {
+    return !this->current_uid_.empty() && uid_equals(this->format_uid(this->current_uid_), expected);
+  }
   /// Force a hardware reset of the reader (for example from a button in Home Assistant).
   void request_reset();
 

@@ -1,6 +1,7 @@
 #include "pn5180.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cinttypes>
 #include <cstring>
 
@@ -94,6 +95,21 @@ const char *protocol_to_string(Protocol protocol) {
     default:
       return "";
   }
+}
+
+static std::string uid_hex_only(const std::string &s) {
+  std::string out;
+  out.reserve(s.size());
+  for (char ch : s) {
+    if (std::isxdigit(static_cast<unsigned char>(ch)))
+      out += static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+  }
+  return out;
+}
+
+bool uid_equals(const std::string &a, const std::string &b) {
+  const std::string ha = uid_hex_only(a);
+  return !ha.empty() && ha == uid_hex_only(b);
 }
 
 // A 4 byte UID starting with 0x08 is a random ID (ISO14443-3): phones and some smart cards make up a new one every
