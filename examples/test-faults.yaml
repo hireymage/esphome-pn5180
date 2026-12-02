@@ -1,0 +1,98 @@
+# Fault-injection test (USB log, no Wi-Fi): reader_2 is reset every 20 s and a 4th reader on unwired pins simulates a missing one.
+esphome:
+  name: pn5180-test
+  friendly_name: PN5180 test
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+  level: DEBUG
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [pn5180]
+
+spi:
+  clk_pin: GPIO48
+  mosi_pin: GPIO38
+  miso_pin: GPIO47
+
+pn5180:
+  - id: reader_1
+    cs_pin: GPIO7
+    busy_pin:
+      number: GPIO6
+      mode:
+        input: true
+        pulldown: true
+    reset_pin: GPIO5
+    on_tag:
+      - logger.log:
+          format: "reader_1 on_tag %s"
+          args: ["x.c_str()"]
+    on_tag_removed:
+      - logger.log:
+          format: "reader_1 on_tag_removed %s"
+          args: ["x.c_str()"]
+  - id: reader_2
+    cs_pin: GPIO10
+    busy_pin:
+      number: GPIO9
+      mode:
+        input: true
+        pulldown: true
+    reset_pin: GPIO8
+  - id: reader_3
+    cs_pin: GPIO21
+    busy_pin:
+      number: GPIO18
+      mode:
+        input: true
+        pulldown: true
+    reset_pin: GPIO17
+  # fault-injection test only: nothing is wired to these pins -> a "missing" reader
+  - id: reader_phantom
+    cs_pin: GPIO1
+    busy_pin:
+      number: GPIO2
+      mode:
+        input: true
+        pulldown: true
+    reset_pin: GPIO4
+
+# fault-injection test only: hardware reset of reader_2 every 20 s
+interval:
+  - interval: 20s
+    then:
+      - lambda: 'id(reader_2).request_reset();'
+
+text_sensor:
+  - platform: pn5180
+    pn5180_id: reader_1
+    name: "NFC 1 UID"
+  - platform: pn5180
+    pn5180_id: reader_1
+    type: protocol
+    name: "NFC 1 protocol"
+  - platform: pn5180
+    pn5180_id: reader_2
+    name: "NFC 2 UID"
+  - platform: pn5180
+    pn5180_id: reader_3
+    name: "NFC 3 UID"
+
+binary_sensor:
+  - platform: pn5180
+    pn5180_id: reader_1
+    name: "NFC 1 card present"

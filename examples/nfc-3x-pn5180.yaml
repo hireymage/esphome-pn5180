@@ -1,0 +1,141 @@
+# Waveshare ESP32-S3-Nano + 3x PN5180 on one SPI bus -> three UID text sensors in Home Assistant.
+#
+# Wiring (header label / GPIO):
+#   SCK  D13 / GPIO48   MOSI D11 / GPIO38   MISO D12 / GPIO47   (shared by all readers)
+#   reader 1: NSS D4 / GPIO7    BUSY D3 / GPIO6    RST D2 / GPIO5
+#   reader 2: NSS D7 / GPIO10   BUSY D6 / GPIO9    RST D5 / GPIO8
+#   reader 3: NSS D10 / GPIO21  BUSY D9 / GPIO18   RST D8 / GPIO17
+#   every reader: 3.3 V and 5 V (the transmitter needs 5 V), GND
+
+substitutions:
+  name: nfc-ctecky
+  friendly_name: NFC čtečky
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+    advanced:
+      flash_chip: winbond   # W25Q128JV on the Waveshare board (saves IRAM)
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+  level: INFO   # DEBUG also logs every removed card
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "${name} fallback"
+    password: !secret fallback_password
+
+captive_portal:
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/UZIVATEL/esphome-pn5180   # <- your repository
+      ref: main
+    components: [pn5180]
+
+spi:
+  clk_pin: GPIO48
+  mosi_pin: GPIO38
+  miso_pin: GPIO47
+
+pn5180:
+  - id: reader_1
+    cs_pin: GPIO7
+    busy_pin:
+      number: GPIO6
+      mode:
+        input: true
+        pulldown: true    # a missing reader is then recognised at once
+    reset_pin: GPIO5
+    scan_interval: 200ms  # how often this reader looks for a card
+    clear_after: 1s       # how long a card may be missing before its UID is cleared
+    # protocols: [iso14443a, iso15693]   # default: both, detected automatically
+    # uid_separator: "-"                 # default: none -> 04A23B1C5D6E80
+    on_tag:
+      - homeassistant.tag_scanned: !lambda "return x;"
+
+  - id: reader_2
+    cs_pin: GPIO10
+    busy_pin:
+      number: GPIO9
+      mode:
+        input: true
+        pulldown: true
+    reset_pin: GPIO8
+    scan_interval: 200ms
+    clear_after: 1s
+
+  - id: reader_3
+    cs_pin: GPIO21
+    busy_pin:
+      number: GPIO18
+      mode:
+        input: true
+        pulldown: true
+    reset_pin: GPIO17
+    scan_interval: 200ms
+    clear_after: 1s
+
+text_sensor:
+  - platform: pn5180
+    pn5180_id: reader_1
+    name: "NFC čtečka 1 UID"
+  - platform: pn5180
+    pn5180_id: reader_2
+    name: "NFC čtečka 2 UID"
+  - platform: pn5180
+    pn5180_id: reader_3
+    name: "NFC čtečka 3 UID"
+
+  # optional: which protocol the card answered (ISO14443A / ISO15693)
+  - platform: pn5180
+    pn5180_id: reader_1
+    type: protocol
+    name: "NFC čtečka 1 protokol"
+    entity_category: diagnostic
+
+binary_sensor:
+  # optional: card present on reader (any card) ...
+  - platform: pn5180
+    pn5180_id: reader_1
+    name: "NFC čtečka 1 karta přiložena"
+  # ... or only one particular card
+  # - platform: pn5180
+  #   pn5180_id: reader_2
+  #   uid: "04A23B1C5D6E80"
+  #   name: "Klíčenka na čtečce 2"
+
+button:
+  - platform: restart
+    name: "Restart"
+    entity_category: config
+  - platform: template
+    name: "Reset NFC čteček"
+    entity_category: config
+    on_press:
+      - lambda: |-
+          id(reader_1).request_reset();
+          id(reader_2).request_reset();
+          id(reader_3).request_reset();
