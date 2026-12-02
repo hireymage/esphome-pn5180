@@ -55,7 +55,7 @@ Poznámky:
 external_components:
   - source:
       type: git
-      url: https://github.com/UZIVATEL/esphome-pn5180
+      url: https://github.com/hireymage/esphome-pn5180
       ref: main
     components: [pn5180]
 
@@ -135,11 +135,11 @@ nejdelší běh `loop()`, chyby).
 
 ## Přidání komponenty přes webové rozhraní ESPHome (add-on / dashboard)
 
-1. Nahraj tento repozitář na GitHub (nebo jiný git) – adresář `components/pn5180` musí být v kořeni.
+1. Repozitář je na https://github.com/hireymage/esphome-pn5180 (vlastní fork/kopie funguje stejně – adresář `components/pn5180` musí být v kořeni).
 2. V ESPHome dashboardu: **+ NEW DEVICE** → pojmenuj → **ESP32-S3** → *Skip* (nebo otevři existující
    zařízení) → **EDIT**.
 3. Do YAML vlož bloky `external_components`, `spi`, `pn5180`, `text_sensor` (viz výše nebo
-   [examples/nfc-3x-pn5180.yaml](examples/nfc-3x-pn5180.yaml)), v `url:` uveď svůj repozitář.
+   [examples/nfc-3x-pn5180.yaml](examples/nfc-3x-pn5180.yaml)), `url:` nech `https://github.com/hireymage/esphome-pn5180`.
    U desky nastav `board: esp32-s3-devkitc-1`, `flash_size: 16MB`, `framework: type: esp-idf`.
 4. **SAVE** → **INSTALL**. Poprvé přes USB (*Plug into this computer* / *Manual download*), potom
    už přes Wi-Fi (OTA).

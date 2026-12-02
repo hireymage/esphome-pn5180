@@ -51,7 +51,7 @@ captive_portal:
 external_components:
   - source:
       type: git
-      url: https://github.com/UZIVATEL/esphome-pn5180   # <- your repository
+      url: https://github.com/hireymage/esphome-pn5180
       ref: main
     components: [pn5180]
 
